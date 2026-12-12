@@ -1,27 +1,26 @@
 #!/bin/bash
-
 set -ouex pipefail
 
-# Copy the contents of system_files/ of the git repo to /
 cp -avf "/ctx/system_files"/. /
 
-### Install packages
+sed -i 's/^NAME=.*/NAME="MetaOS"/; s/^PRETTY_NAME=.*/PRETTY_NAME="MetaOS 1.0 (base Bazzite)"/' /usr/lib/os-release || true
 
-# Packages can be installed from any enabled yum repo on the image.
-# RPMfusion repos are available by default in ublue main images
-# List of rpmfusion packages can be found here:
-# https://mirrors.rpmfusion.org/mirrorlist?path=free/fedora/updates/43/x86_64/repoview/index.html&protocol=https&redirect=1
+dnf5 install -y glibc-langpack-fr langpacks-fr papirus-icon-theme htop
+echo 'LANG=fr_FR.UTF-8' > /etc/locale.conf
+echo 'KEYMAP=fr' > /etc/vconsole.conf
+ln -sf /usr/share/zoneinfo/Africa/Abidjan /etc/localtime
 
-# this installs a package from fedora repos
-dnf5 install -y tmux
+cat > /etc/sysctl.d/99-metaos.conf <<'SYS_EOF'
+vm.swappiness = 100
+vm.vfs_cache_pressure = 50
+vm.dirty_background_ratio = 5
+vm.dirty_ratio = 15
+kernel.nmi_watchdog = 0
+SYS_EOF
 
-# Use a COPR Example:
-#
-# dnf5 -y copr enable ublue-os/staging
-# dnf5 -y install package
-# Disable COPRs so they don't end up enabled on the final image:
-# dnf5 -y copr disable ublue-os/staging
+mkdir -p /usr/share/backgrounds/metaos
+cat > /usr/share/backgrounds/metaos/metaos.svg <<'BG_EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#1b1a26"/><circle cx="1500" cy="300" r="380" fill="#7f77dd" fill-opacity="0.15"/><circle cx="300" cy="900" r="300" fill="#d97757" fill-opacity="0.12"/></svg>
+BG_EOF
 
-#### Example for enabling a System Unit File
-
-systemctl enable podman.socket
+dnf5 clean all
